@@ -60,19 +60,26 @@ class DashboardScreen(Screen):
         )
 
         # ======================================================================
-        # 1. CABECERA LIMPIA Y ALINEADA
+        # 1. CABECERA LIMPIA Y ADAPTABLE (2 FILAS EN MÓVIL, 1 EN PC)
         # ======================================================================
         self.header_card = MDCard(
-            orientation="horizontal",
+            orientation="vertical",
             size_hint_y=None,
             height=dp(66),
             padding=[dp(14), dp(8), dp(10), dp(8)],
-            spacing=dp(12),
+            spacing=dp(6),
             radius=[dp(18)],
             elevation=0,
             ripple_behavior=False,
             md_bg_color=p["card_surface"],
             line_color=p["border_subtle"],
+        )
+
+        self.header_top_row = MDBoxLayout(
+            orientation="horizontal",
+            size_hint_y=None,
+            height=dp(48),
+            spacing=dp(12),
         )
 
         self.avatar_badge = MDCard(
@@ -121,13 +128,15 @@ class DashboardScreen(Screen):
         user_info_box.add_widget(self.lbl_saludo)
         user_info_box.add_widget(self.lbl_subtitulo)
 
-        actions_top = MDBoxLayout(
+        self.actions_top = MDBoxLayout(
             orientation="horizontal",
             size_hint_x=None,
+            size_hint_y=None,
+            height=dp(42),
             spacing=dp(4),
             pos_hint={"center_y": 0.5},
         )
-        actions_top.bind(minimum_width=actions_top.setter("width"))
+        self.actions_top.bind(minimum_width=self.actions_top.setter("width"))
 
         self.btn_buscar = MDIconButton(
             icon="magnify",
@@ -221,16 +230,17 @@ class DashboardScreen(Screen):
             on_release=lambda x: self.cerrar_sesion(),
         )
 
-        actions_top.add_widget(self.btn_buscar)
-        actions_top.add_widget(self.btn_tema)
-        actions_top.add_widget(self.btn_reportes)
-        actions_top.add_widget(bell_wrapper)
-        actions_top.add_widget(self.btn_refresh)
-        actions_top.add_widget(self.btn_logout)
+        self.actions_top.add_widget(self.btn_buscar)
+        self.actions_top.add_widget(self.btn_tema)
+        self.actions_top.add_widget(self.btn_reportes)
+        self.actions_top.add_widget(bell_wrapper)
+        self.actions_top.add_widget(self.btn_refresh)
+        self.actions_top.add_widget(self.btn_logout)
 
-        self.header_card.add_widget(self.avatar_badge)
-        self.header_card.add_widget(user_info_box)
-        self.header_card.add_widget(actions_top)
+        self.header_top_row.add_widget(self.avatar_badge)
+        self.header_top_row.add_widget(user_info_box)
+        self.header_top_row.add_widget(self.actions_top)
+        self.header_card.add_widget(self.header_top_row)
         self.root_box.add_widget(self.header_card)
 
         # ======================================================================
@@ -473,9 +483,16 @@ class DashboardScreen(Screen):
         self.root_box.add_widget(self.acciones_grid)
 
         # ======================================================================
-        # 4. ÚLTIMAS VENTAS (MENÚ DESPLEGABLE CLICABLE EN TODA LA CÁPSULA)
+        # 4. ÚLTIMAS VENTAS (ADAPTABLE A MÓVIL Y PC)
         # ======================================================================
-        ventas_header = MDBoxLayout(
+        self.ventas_header = MDBoxLayout(
+            orientation="vertical",
+            size_hint_y=None,
+            height=dp(34),
+            spacing=dp(6),
+        )
+
+        self.ventas_header_row = MDBoxLayout(
             orientation="horizontal",
             size_hint_y=None,
             height=dp(30),
@@ -489,12 +506,19 @@ class DashboardScreen(Screen):
             text_color=p["navy_brand"],
             pos_hint={"center_y": 0.5},
         )
-        ventas_header.add_widget(self.lbl_ultimas_titulo)
+
+        self.ventas_controls_row = MDBoxLayout(
+            orientation="horizontal",
+            size_hint_y=None,
+            height=dp(30),
+            spacing=dp(8),
+            pos_hint={"center_y": 0.5},
+        )
 
         self.btn_filtro_ventas = MDCard(
             orientation="horizontal",
             size_hint=(None, None),
-            size=(dp(116), dp(28)),
+            size=(dp(110), dp(28)),
             padding=[dp(12), 0, dp(8), 0],
             spacing=dp(4),
             radius=[dp(14)],
@@ -525,7 +549,6 @@ class DashboardScreen(Screen):
         )
         self.btn_filtro_ventas.add_widget(self.lbl_filtro_ventas)
         self.btn_filtro_ventas.add_widget(self.ico_filtro)
-        ventas_header.add_widget(self.btn_filtro_ventas)
 
         self.balance_pill = MDCard(
             size_hint=(None, None),
@@ -550,8 +573,14 @@ class DashboardScreen(Screen):
         )
         bal_center.add_widget(self.lbl_balance_hoy)
         self.balance_pill.add_widget(bal_center)
-        ventas_header.add_widget(self.balance_pill)
-        self.root_box.add_widget(ventas_header)
+
+        self.ventas_controls_row.add_widget(self.btn_filtro_ventas)
+        self.ventas_controls_row.add_widget(self.balance_pill)
+
+        self.ventas_header_row.add_widget(self.lbl_ultimas_titulo)
+        self.ventas_header_row.add_widget(self.ventas_controls_row)
+        self.ventas_header.add_widget(self.ventas_header_row)
+        self.root_box.add_widget(self.ventas_header)
 
         ventas_scroll = MDScrollView(
             do_scroll_x=False,
@@ -654,16 +683,42 @@ class DashboardScreen(Screen):
             return
         self._modo_movil_actual = es_movil
 
+        # Reubicar barra de botones de la cabecera
+        if self.actions_top.parent:
+            self.actions_top.parent.remove_widget(self.actions_top)
+
+        # Reubicar controles de Últimas Ventas
+        if self.ventas_controls_row.parent:
+            self.ventas_controls_row.parent.remove_widget(self.ventas_controls_row)
+
         if es_movil:
+            # Cabecera en 2 filas: arriba saludo completo, abajo botones
+            self.header_card.height = dp(108)
+            self.actions_top.size_hint_x = 1
+            self.header_card.add_widget(self.actions_top)
+
+            # Tarjetas 2x2
             self.kpi_grid.cols = 2
             self.kpi_grid.height = dp(240)
             self.acciones_grid.cols = 2
             self.acciones_grid.height = dp(202)
+
+            # Últimas Ventas en 2 filas: arriba título completo, abajo filtro y balance
+            self.ventas_header.height = dp(66)
+            self.ventas_header.add_widget(self.ventas_controls_row)
         else:
+            # Modo PC: todo en 1 sola fila como antes
+            self.header_card.height = dp(66)
+            self.actions_top.size_hint_x = None
+            self.header_top_row.add_widget(self.actions_top)
+
             self.kpi_grid.cols = 4
             self.kpi_grid.height = dp(116)
             self.acciones_grid.cols = 4
             self.acciones_grid.height = dp(98)
+
+            self.ventas_header.height = dp(34)
+            self.ventas_header_row.add_widget(self.ventas_controls_row)
 
     def _crear_kpi_card(
         self,
@@ -876,12 +931,12 @@ class DashboardScreen(Screen):
         try:
             resumen = database.get_dashboard_resumen(limite_stock=5, limite_ventas=25)
 
-            ventas_hoy = float(resumen["ventas_hoy"])
-            tickets_hoy = int(resumen["tickets_hoy"])
-            gastos_hoy = float(resumen["gastos_hoy"])
-            total_productos = int(resumen["total_productos"])
-            stock_bajo = int(resumen["stock_bajo"])
-            balance_hoy = float(resumen["balance_hoy"])
+            ventas_hoy = float(resumen.get("ventas_hoy", 0))
+            tickets_hoy = int(resumen.get("tickets_hoy", 0))
+            gastos_hoy = float(resumen.get("gastos_hoy", 0))
+            total_productos = int(resumen.get("total_productos", 0))
+            stock_bajo = int(resumen.get("stock_bajo", 0))
+            balance_hoy = float(resumen.get("balance_hoy", 0))
 
             self.lbl_ventas_hoy.text = f"${ventas_hoy:.2f}"
             self.lbl_ventas_sub.text = f"{tickets_hoy} venta(s) hoy"
@@ -904,355 +959,196 @@ class DashboardScreen(Screen):
                 self.lbl_balance_hoy.text_color = p["emerald_brand"]
                 self.balance_pill.md_bg_color = p["emerald_soft"]
 
-            self._aplicar_alertas_ui(resumen["alertas"])
-            self._ventas_cache = list(resumen["ultimas_ventas"] or [])
+            # Alertas de stock bajo
+            self._alertas_actuales = list(resumen.get("alertas_stock") or [])
+            num_alertas = len(self._alertas_actuales) if self._alertas_actuales else stock_bajo
+            if num_alertas > 0:
+                self.lbl_badge_alertas.text = str(num_alertas)
+                self.badge_card.opacity = 1
+                self.lbl_banner_alertas.text = (
+                    f"Atención: {num_alertas} producto(s) con stock bajo (≤ 5 unidades)."
+                )
+                self.banner_alertas.height = dp(38)
+                self.banner_alertas.opacity = 1
+                self.banner_alertas.disabled = False
+            else:
+                self.badge_card.opacity = 0
+                self.banner_alertas.height = 0
+                self.banner_alertas.opacity = 0
+                self.banner_alertas.disabled = True
+
+            # Cache de últimas ventas
+            self._ventas_cache = list(resumen.get("ultimas_ventas") or [])
             self._render_ultimas_ventas()
+
         except Exception as e:
-            self._mostrar_dialogo("Error al actualizar Dashboard", str(e))
+            print(f"[Dashboard] Error actualizando resumen: {e}")
+            traceback.print_exc()
 
-    def _abrir_busqueda_modal(self):
+    def _render_ultimas_ventas(self):
         p = get_paleta()
-        self._cerrar_dialogo()
-        campo_busqueda = MDTextField(
-            hint_text="Nombre o código del producto...",
-            mode="rectangle",
-        )
-        lbl_resultado = MDLabel(
-            text="Escribe para consultar precio y disponibilidad.",
-            font_style="Caption",
-            theme_text_color="Custom",
-            text_color=p["text_muted"],
-        )
+        self.ultimas_ventas_list.clear_widgets()
 
-        def al_escribir(instancia, texto):
-            termino = str(texto or "").strip()
-            if not termino:
-                lbl_resultado.text = "Escribe para consultar precio y disponibilidad."
-                return
-            resultados = database.buscar_productos(termino)
-            if not resultados:
-                lbl_resultado.text = f"Sin resultados para '{termino}'."
-                return
-            lineas = []
-            for prod in resultados[:5]:
-                precio = float(prod.get("precio_venta") or prod.get("precio") or 0.0)
-                stock = int(prod.get("stock") or 0)
-                estado = "AGOTADO" if stock == 0 else f"Stock: {stock}"
-                lineas.append(f"• {prod.get('nombre', 'Producto')} — ${precio:.2f} ({estado})")
-            lbl_resultado.text = "\n".join(lineas)
+        filtro = self.filtro_metodo_actual
+        ventas = self._ventas_cache or []
+        if filtro != "Todas":
+            ventas = [
+                v
+                for v in ventas
+                if str(v.get("metodo_pago", "")).strip().lower() == filtro.lower()
+            ]
 
-        campo_busqueda.bind(text=al_escribir)
+        if not ventas:
+            vacio = MDCard(
+                orientation="horizontal",
+                size_hint_y=None,
+                height=dp(56),
+                padding=[dp(14), dp(8), dp(14), dp(8)],
+                radius=[dp(14)],
+                elevation=0,
+                md_bg_color=p["card_surface"],
+                line_color=p["border_subtle"],
+            )
+            vacio.add_widget(
+                MDLabel(
+                    text="No hay ventas registradas para este filtro hoy.",
+                    font_style="Caption",
+                    theme_text_color="Custom",
+                    text_color=p["text_muted"],
+                    halign="left",
+                    valign="center",
+                )
+            )
+            self.ultimas_ventas_list.add_widget(vacio)
+            return
 
-        box = MDBoxLayout(
-            orientation="vertical",
-            spacing=dp(10),
-            size_hint_y=None,
-            height=dp(155),
-            padding=[0, dp(6), 0, 0],
-        )
-        box.add_widget(campo_busqueda)
-        box.add_widget(lbl_resultado)
+        for v in ventas:
+            total = float(v.get("total", 0))
+            metodo = str(v.get("metodo_pago") or "Efectivo")
+            fecha = str(v.get("fecha") or "")
+            cliente = str(v.get("cliente") or f"Venta #{v.get('id', '')}")
 
-        self.dialog = MDDialog(
-            title="Consulta Rápida de Producto",
-            type="custom",
-            content_cls=box,
-            buttons=[
-                MDRoundFlatButton(
-                    text="CERRAR",
-                    on_release=lambda x: self._cerrar_dialogo(),
-                ),
-                MDFillRoundFlatButton(
-                    text="IR A COBRAR",
-                    md_bg_color=p["emerald_brand"],
-                    on_release=lambda x: (
-                        self._cerrar_dialogo(),
-                        self.ir_a_pantalla("pos"),
-                    ),
-                ),
-            ],
-        )
-        self.dialog.open()
+            fila = MDCard(
+                orientation="horizontal",
+                size_hint_y=None,
+                height=dp(58),
+                padding=[dp(12), dp(8), dp(12), dp(8)],
+                spacing=dp(10),
+                radius=[dp(14)],
+                elevation=0,
+                md_bg_color=p["card_surface"],
+                line_color=p["border_subtle"],
+            )
+            info = MDBoxLayout(orientation="vertical", spacing=dp(2))
+            info.add_widget(
+                MDLabel(
+                    text=cliente,
+                    font_style="Subtitle2",
+                    bold=True,
+                    shorten=True,
+                    theme_text_color="Custom",
+                    text_color=p["navy_brand"],
+                )
+            )
+            info.add_widget(
+                MDLabel(
+                    text=f"{metodo} • {fecha}",
+                    font_style="Caption",
+                    shorten=True,
+                    theme_text_color="Custom",
+                    text_color=p["text_muted"],
+                )
+            )
+            lbl_total = MDLabel(
+                text=f"${total:.2f}",
+                font_style="Subtitle1",
+                bold=True,
+                halign="right",
+                size_hint_x=None,
+                width=dp(84),
+                theme_text_color="Custom",
+                text_color=p["emerald_brand"],
+            )
+            fila.add_widget(info)
+            fila.add_widget(lbl_total)
+            self.ultimas_ventas_list.add_widget(fila)
 
     def abrir_menu_filtro_ventas(self, caller):
-        opciones = ["Todas", "Efectivo", "Transferencia"]
+        opciones = ["Todas", "Efectivo", "Transferencia", "Tarjeta"]
         items = [
             {
-                "text": opcion,
+                "text": op,
                 "viewclass": "OneLineListItem",
                 "height": dp(44),
-                "on_release": lambda x=opcion: self.seleccionar_filtro_ventas(x),
+                "on_release": lambda x=op: self._seleccionar_filtro_ventas(x),
             }
-            for opcion in opciones
+            for op in opciones
         ]
         if self.menu_filtro_metodo:
             self.menu_filtro_metodo.dismiss()
         self.menu_filtro_metodo = MDDropdownMenu(
             caller=caller,
             items=items,
-            width_mult=2.6,
-            radius=[dp(12)],
+            width_mult=3,
         )
         self.menu_filtro_metodo.open()
 
-    def seleccionar_filtro_ventas(self, opcion):
+    def _seleccionar_filtro_ventas(self, metodo):
+        self.filtro_metodo_actual = metodo
+        self.lbl_filtro_ventas.text = metodo
         if self.menu_filtro_metodo:
             self.menu_filtro_metodo.dismiss()
-        self.filtro_metodo_actual = opcion
-        self.lbl_filtro_ventas.text = opcion
-
-        anchos = {
-            "Todas": dp(116),
-            "Efectivo": dp(122),
-            "Transferencia": dp(152),
-        }
-        self.btn_filtro_ventas.width = anchos.get(opcion, dp(122))
         self._render_ultimas_ventas()
 
-    def _aplicar_alertas_ui(self, alertas):
-        self._alertas_actuales = list(alertas or [])
-        cantidad = len(self._alertas_actuales)
-        if cantidad > 0:
-            self.lbl_badge_alertas.text = str(cantidad if cantidad <= 99 else "99+")
-            self.badge_card.opacity = 1
-            self.btn_bell.icon = "bell-ring-outline"
-            self.lbl_banner_alertas.text = (
-                f"Alerta de inventario: {cantidad} producto(s) con stock bajo o agotado"
-            )
-            self.banner_alertas.height = dp(36)
-            self.banner_alertas.opacity = 1
-            self.banner_alertas.disabled = False
-        else:
-            self.lbl_badge_alertas.text = "0"
-            self.badge_card.opacity = 0
-            self.btn_bell.icon = "bell-outline"
-            self.banner_alertas.height = 0
-            self.banner_alertas.opacity = 0
-            self.banner_alertas.disabled = True
-
-    def _formatear_fecha_venta(self, fecha_str):
-        texto = str(fecha_str or "").strip()
-        if not texto:
-            return "Hoy"
-        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S"):
-            try:
-                dt = datetime.strptime(texto[:19], fmt)
-                return dt.strftime("%d/%m/%Y • %I:%M %p")
-            except ValueError:
-                continue
-        return texto
-
-    def _render_ultimas_ventas(self):
-        p = get_paleta()
-        self.ultimas_ventas_list.clear_widgets()
-        filtro_actual = self.filtro_metodo_actual.lower()
-
-        ventas_filtradas = []
-        for v in self._ventas_cache:
-            metodo = str(v.get("metodo_pago") or "Efectivo").strip().lower()
-            if filtro_actual == "todas" or filtro_actual in metodo:
-                ventas_filtradas.append(v)
-
-        if not ventas_filtradas:
-            self.ultimas_ventas_list.add_widget(
-                MDCard(
-                    orientation="vertical",
-                    size_hint_y=None,
-                    height=dp(58),
-                    padding=[dp(14), dp(10), dp(14), dp(10)],
-                    radius=[dp(16)],
-                    elevation=0,
-                    ripple_behavior=False,
-                    md_bg_color=p["card_surface"],
-                    line_color=p["border_subtle"],
-                )
-            )
-            self.ultimas_ventas_list.children[-1].add_widget(
-                MDLabel(
-                    text="No hay ventas registradas para este filtro hoy.",
-                    font_style="Caption",
-                    theme_text_color="Custom",
-                    text_color=p["text_muted"],
-                )
-            )
-            return
-
-        for v in ventas_filtradas[:10]:
-            metodo = str(v.get("metodo_pago") or "Efectivo").strip()
-            total = float(v.get("total") or 0.0)
-            vid = v.get("id", 0)
-            fecha_fmt = self._formatear_fecha_venta(v.get("fecha"))
-            es_transf = "transf" in metodo.lower()
-
-            row_card = MDCard(
-                orientation="horizontal",
-                size_hint_y=None,
-                height=dp(60),
-                padding=[dp(12), dp(8), dp(12), dp(8)],
-                spacing=dp(10),
-                radius=[dp(16)],
-                elevation=0,
-                ripple_behavior=False,
-                md_bg_color=p["card_surface"],
-                line_color=p["border_subtle"],
-            )
-
-            ico_box = MDCard(
-                size_hint=(None, None),
-                size=(dp(38), dp(38)),
-                radius=[dp(12)],
-                elevation=0,
-                ripple_behavior=False,
-                md_bg_color=CYAN_SOFT_DARK
-                if (es_transf and p["modo"] == "oscuro")
-                else (CYAN_SOFT if es_transf else p["emerald_soft"]),
-                pos_hint={"center_y": 0.5},
-            )
-            ic_center = AnchorLayout(anchor_x="center", anchor_y="center")
-            ic_center.add_widget(
-                MDIcon(
-                    icon="bank-transfer" if es_transf else "check-circle-outline",
-                    halign="center",
-                    valign="center",
-                    font_size="20sp",
-                    size_hint=(None, None),
-                    size=(dp(22), dp(22)),
-                    theme_text_color="Custom",
-                    text_color=CYAN_TECH if es_transf else p["emerald_brand"],
-                )
-            )
-            ico_box.add_widget(ic_center)
-
-            info_box = MDBoxLayout(
-                orientation="vertical",
-                spacing=dp(2),
-                pos_hint={"center_y": 0.5},
-            )
-            info_box.add_widget(
-                MDLabel(
-                    text=f"#{int(vid or 0):04d} • {metodo}",
-                    font_style="Subtitle2",
-                    bold=True,
-                    theme_text_color="Custom",
-                    text_color=p["navy_brand"],
-                    shorten=True,
-                )
-            )
-            info_box.add_widget(
-                MDLabel(
-                    text=fecha_fmt,
-                    font_style="Caption",
-                    theme_text_color="Custom",
-                    text_color=p["text_muted"],
-                    shorten=True,
-                )
-            )
-
-            monto_pill = MDCard(
-                size_hint=(None, None),
-                size=(dp(92), dp(30)),
-                radius=[dp(12)],
-                elevation=0,
-                ripple_behavior=False,
-                md_bg_color=p["emerald_soft"],
-                pos_hint={"center_y": 0.5},
-            )
-            m_center = AnchorLayout(anchor_x="center", anchor_y="center")
-            m_center.add_widget(
-                MDLabel(
-                    text=f"+${total:.2f}",
-                    font_style="Subtitle2",
-                    bold=True,
-                    halign="center",
-                    valign="center",
-                    size_hint=(None, None),
-                    size=(dp(84), dp(22)),
-                    theme_text_color="Custom",
-                    text_color=p["emerald_brand"],
-                )
-            )
-            monto_pill.add_widget(m_center)
-
-            row_card.add_widget(ico_box)
-            row_card.add_widget(info_box)
-            row_card.add_widget(monto_pill)
-            self.ultimas_ventas_list.add_widget(row_card)
-
     def mostrar_dialogo_alertas(self):
-        p = get_paleta()
-        self._cerrar_dialogo()
-        if not self._alertas_actuales:
-            self._mostrar_dialogo(
-                "Inventario al día",
-                "No hay productos con stock bajo o agotado en este momento.",
-            )
-            return
-
-        lineas = []
-        for item in self._alertas_actuales[:10]:
-            nombre = item.get("nombre", "Producto")
-            stock = int(item.get("stock") or 0)
-            estado = "AGOTADO" if stock == 0 else f"{stock} und."
-            lineas.append(f"• {nombre}: {estado}")
-
-        self.dialog = MDDialog(
-            title="Alertas de Stock Bajo",
-            text="\n".join(lineas),
-            buttons=[
-                MDRoundFlatButton(
-                    text="CERRAR",
-                    on_release=lambda x: self._cerrar_dialogo(),
-                ),
-                MDFillRoundFlatButton(
-                    text="IR A INVENTARIO",
-                    md_bg_color=p["emerald_brand"],
-                    on_release=lambda x: (
-                        self._cerrar_dialogo(),
-                        self.ir_a_pantalla("inventory"),
-                    ),
-                ),
-            ],
-        )
-        self.dialog.open()
-
-    def _mostrar_dialogo(self, titulo, mensaje):
-        p = get_paleta()
-        self._cerrar_dialogo()
-        self.dialog = MDDialog(
-            title=titulo,
-            text=mensaje,
-            buttons=[
-                MDFillRoundFlatButton(
-                    text="ENTENDIDO",
-                    md_bg_color=p["emerald_brand"],
-                    on_release=lambda x: self._cerrar_dialogo(),
-                )
-            ],
-        )
-        self.dialog.open()
-
-    def _cerrar_dialogo(self):
         if self.dialog:
             try:
                 self.dialog.dismiss()
             except Exception:
                 pass
-            self.dialog = None
+
+        if not self._alertas_actuales:
+            texto = "No hay productos con stock bajo en este momento."
+        else:
+            lineas = []
+            for prod in self._alertas_actuales[:10]:
+                nombre = prod.get("nombre", "Producto")
+                stock = prod.get("stock", 0)
+                lineas.append(f"• {nombre}: {stock} unid.")
+            texto = "\n".join(lineas)
+
+        self.dialog = MDDialog(
+            title="Alertas de Stock Bajo",
+            text=texto,
+            buttons=[
+                MDRoundFlatButton(
+                    text="IR A INVENTARIO",
+                    on_release=lambda x: (
+                        self.dialog.dismiss(),
+                        self.ir_a_pantalla("inventory"),
+                    ),
+                ),
+                MDFillRoundFlatButton(
+                    text="CERRAR",
+                    on_release=lambda x: self.dialog.dismiss(),
+                ),
+            ],
+        )
+        self.dialog.open()
+
+    def _abrir_busqueda_modal(self):
+        self.ir_a_pantalla("inventory")
+
+    def ir_a_pantalla(self, destino):
+        if not self.manager:
+            return
+        if hasattr(self.manager, "ir_a"):
+            self.manager.ir_a(destino)
+        elif self.manager.has_screen(destino):
+            self.manager.current = destino
 
     def cerrar_sesion(self):
         app = App.get_running_app()
         if app:
             app.usuario_actual = None
         self.ir_a_pantalla("login")
-
-    def ir_a_pantalla(self, nombre):
-        if not self.manager:
-            return
-        try:
-            if hasattr(self.manager, "ir_a"):
-                self.manager.ir_a(nombre)
-            elif self.manager.has_screen(nombre):
-                self.manager.current = nombre
-        except Exception as e:
-            print(f"[Dashboard] Error navegando a '{nombre}': {e}")
-            print(traceback.format_exc())

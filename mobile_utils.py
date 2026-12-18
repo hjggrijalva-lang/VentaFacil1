@@ -34,23 +34,66 @@ def get_subdir(*partes):
     return ruta
 
 
+def _copiar_uri_a_archivo(uri, ruta_destino):
+    """Copia una imagen content:// de la galería de Android a un archivo local."""
+    from jnius import autoclass
+
+    PythonActivity = autoclass("org.kivy.android.PythonActivity")
+    resolver = PythonActivity.mActivity.getContentResolver()
+    inp = resolver.openInputStream(uri)
+    if inp is None:
+        return False
+    out = open(ruta_destino, "wb")
+    buf = bytearray(8192)
+    while True:
+        n = inp.read(buf)
+        if n == -1 or n == 0:
+            break
+        out.write(buf[:n])
+    out.close()
+    inp.close()
+    return os.path.exists(ruta_destino)
+
+
 def seleccionar_imagen_dispositivo(callback_ruta, fallback_kivy_fn=None):
-    """Abre la galería en Android o el selector de archivos/imágenes en PC."""
-    try:
-        from plyer import filechooser
+    """Abre la galería nativa en Android o el selector de archivos en PC."""
+    if es_android():
+        try:
+            from jnius import autoclass
+            from android import activity
 
-        def _on_selection(selection):
-            if selection and len(selection) > 0 and os.path.exists(selection[0]):
-                Clock.schedule_once(lambda dt: callback_ruta(selection[0]), 0)
+            PythonActivity = autoclass("org.kivy.android.PythonActivity")
+            Intent = autoclass("android.content.Intent")
+            request_code = 9411
 
-        filechooser.open_file(
-            title="Seleccionar imagen del producto",
-            filters=[["Imágenes", "*.png", "*.jpg", "*.jpeg", "*.webp"]],
-            on_selection=_on_selection,
-        )
-        return
-    except Exception:
-        pass
+            def _on_result(req_code, result_code, intent):
+                if req_code != request_code:
+                    return
+                activity.unbind(on_activity_result=_on_result)
+                try:
+                    if result_code == -1 and intent is not None:
+                        uri = intent.getData()
+                        if uri is not None:
+                            tmp_dir = get_subdir("assets", "tmp_cam")
+                            ruta_dest = os.path.join(
+                                tmp_dir, f"gal_{int(time.time() * 1000)}.jpg"
+                            )
+                            if _copiar_uri_a_archivo(uri, ruta_dest):
+                                Clock.schedule_once(
+                                    lambda dt, r=ruta_dest: callback_ruta(r), 0
+                                )
+                                return
+                except Exception as e:
+                    print(f"[mobile_utils] Error leyendo imagen galería: {e}")
+
+            activity.bind(on_activity_result=_on_result)
+            intent = Intent(Intent.ACTION_GET_CONTENT)
+            intent.setType("image/*")
+            chooser = Intent.createChooser(intent, "Seleccionar imagen")
+            PythonActivity.mActivity.startActivityForResult(chooser, request_code)
+            return
+        except Exception as e:
+            print(f"[mobile_utils] Error abriendo galería Android: {e}")
 
     if not es_android():
         try:
@@ -70,32 +113,15 @@ def seleccionar_imagen_dispositivo(callback_ruta, fallback_kivy_fn=None):
             if ruta and os.path.exists(ruta):
                 Clock.schedule_once(lambda dt, r=ruta: callback_ruta(r), 0)
             return
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"[mobile_utils] Error selector PC: {e}")
 
     if callable(fallback_kivy_fn):
         fallback_kivy_fn()
 
 
 def _abrir_camara_android_nativa(ruta_salida, callback_ruta, fallback_galeria_fn=None):
-    """Lanza la app de cámara nativa del teléfono Android."""
-    try:
-        from plyer import camera
-
-        def _on_complete(filepath):
-            ruta_final = (
-                filepath if (filepath and os.path.exists(filepath)) else ruta_salida
-            )
-            if os.path.exists(ruta_final):
-                Clock.schedule_once(lambda dt: callback_ruta(ruta_final), 0)
-            elif callable(fallback_galeria_fn):
-                Clock.schedule_once(lambda dt: fallback_galeria_fn(), 0)
-
-        camera.take_picture(filename=ruta_salida, on_complete=_on_complete)
-        return
-    except Exception:
-        pass
-
+    """Lanza la cámara nativa de Android con soporte para miniatura y archivo."""
     try:
         from jnius import autoclass
         from android import activity
@@ -103,29 +129,43 @@ def _abrir_camara_android_nativa(ruta_salida, callback_ruta, fallback_galeria_fn
         PythonActivity = autoclass("org.kivy.android.PythonActivity")
         Intent = autoclass("android.content.Intent")
         MediaStore = autoclass("android.provider.MediaStore")
-        File = autoclass("java.io.File")
-        Uri = autoclass("android.net.Uri")
-        StrictMode = autoclass("android.os.StrictMode")
-        VmPolicyBuilder = autoclass("android.os.StrictMode$VmPolicy$Builder")
+        CompressFormat = autoclass("android.graphics.Bitmap$CompressFormat")
+        FileOutputStream = autoclass("java.io.FileOutputStream")
 
-        StrictMode.setVmPolicy(VmPolicyBuilder().build())
         request_code = 9412
 
         def _on_activity_result(req_code, result_code, intent):
-            if req_code == request_code:
-                activity.unbind(on_activity_result=_on_activity_result)
-                if result_code == -1 and os.path.exists(ruta_salida):
-                    Clock.schedule_once(lambda dt: callback_ruta(ruta_salida), 0)
-                elif callable(fallback_galeria_fn):
-                    Clock.schedule_once(lambda dt: fallback_galeria_fn(), 0)
+            if req_code != request_code:
+                return
+            activity.unbind(on_activity_result=_on_activity_result)
+            try:
+                if result_code == -1:
+                    if os.path.exists(ruta_salida) and os.path.getsize(ruta_salida) > 0:
+                        Clock.schedule_once(lambda dt: callback_ruta(ruta_salida), 0)
+                        return
+                    if intent is not None and intent.getExtras() is not None:
+                        bmp = intent.getExtras().get("data")
+                        if bmp is not None:
+                            fos = FileOutputStream(ruta_salida)
+                            bmp.compress(CompressFormat.JPEG, 92, fos)
+                            fos.close()
+                            if os.path.exists(ruta_salida):
+                                Clock.schedule_once(
+                                    lambda dt: callback_ruta(ruta_salida), 0
+                                )
+                                return
+            except Exception as e:
+                print(f"[mobile_utils] Error procesando foto cámara: {e}")
+
+            if callable(fallback_galeria_fn):
+                Clock.schedule_once(lambda dt: fallback_galeria_fn(), 0)
 
         activity.bind(on_activity_result=_on_activity_result)
         intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
-        intent.putExtra(MediaStore.EXTRA_OUTPUT, Uri.fromFile(File(ruta_salida)))
         PythonActivity.mActivity.startActivityForResult(intent, request_code)
         return
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"[mobile_utils] Error lanzando cámara Android: {e}")
 
     if callable(fallback_galeria_fn):
         fallback_galeria_fn()
@@ -143,7 +183,6 @@ def _abrir_camara_pc_kivy(ruta_salida, callback_ruta, fallback_galeria_fn=None):
         p = get_paleta()
         cam = Camera(index=0, resolution=(640, 480), play=True)
 
-        # Verifica si el proveedor de cámara logró inicializarse
         if getattr(cam, "_camera", None) is None:
             cam.play = False
             if callable(fallback_galeria_fn):
@@ -174,7 +213,8 @@ def _abrir_camara_pc_kivy(ruta_salida, callback_ruta, fallback_galeria_fn=None):
                     callback_ruta(ruta_salida)
                 elif callable(fallback_galeria_fn):
                     fallback_galeria_fn()
-            except Exception:
+            except Exception as e:
+                print(f"[mobile_utils] Error capturando cámara PC: {e}")
                 _cerrar()
                 if callable(fallback_galeria_fn):
                     fallback_galeria_fn()
@@ -202,7 +242,8 @@ def _abrir_camara_pc_kivy(ruta_salida, callback_ruta, fallback_galeria_fn=None):
         )
         dialogo_cam["ref"] = dlg
         dlg.open()
-    except Exception:
+    except Exception as e:
+        print(f"[mobile_utils] Error abriendo cámara PC: {e}")
         if callable(fallback_galeria_fn):
             fallback_galeria_fn()
 
@@ -210,7 +251,7 @@ def _abrir_camara_pc_kivy(ruta_salida, callback_ruta, fallback_galeria_fn=None):
 def tomar_foto_camara(callback_ruta, fallback_kivy_camera_fn=None):
     """Toma foto en Android o PC, con respaldo automático a galería si no hay cámara."""
     carpeta_tmp = get_subdir("assets", "tmp_cam")
-    ruta_salida = os.path.join(carpeta_tmp, f"cap_{int(time.time() * 1000)}.png")
+    ruta_salida = os.path.join(carpeta_tmp, f"cap_{int(time.time() * 1000)}.jpg")
     respaldo_galeria = lambda: seleccionar_imagen_dispositivo(callback_ruta)
 
     if es_android():
@@ -240,7 +281,8 @@ def tomar_foto_camara(callback_ruta, fallback_kivy_camera_fn=None):
                         Clock.schedule_once(lambda dt: respaldo_galeria(), 0)
 
                 request_permissions([Permission.CAMERA], _on_perm_result)
-        except Exception:
+        except Exception as e:
+            print(f"[mobile_utils] Error permisos cámara Android: {e}")
             _abrir_camara_android_nativa(
                 ruta_salida, callback_ruta, fallback_galeria_fn=respaldo_galeria
             )
@@ -282,8 +324,8 @@ def compartir_o_abrir_archivo(ruta_archivo, titulo="Comprobante VentaFácil"):
             chooser = Intent.createChooser(intent, titulo)
             PythonActivity.mActivity.startActivity(chooser)
             return
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"[mobile_utils] Error compartiendo archivo: {e}")
 
     uri = "file:///" + os.path.abspath(ruta_archivo).replace("\\", "/")
     webbrowser.open(uri)

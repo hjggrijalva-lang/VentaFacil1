@@ -3,6 +3,14 @@ import sys
 import faulthandler
 import traceback
 
+from kivy.config import Config
+from kivy.utils import platform
+
+# Simula pantalla vertical de celular solo al probar en PC
+if platform not in ("android", "ios"):
+    Config.set("graphics", "width", "360")
+    Config.set("graphics", "height", "800")
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 LOG_CRASH_PATH = os.path.join(BASE_DIR, "crash_ventafacil.log")
 
