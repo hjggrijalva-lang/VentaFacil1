@@ -24,6 +24,7 @@ jobs:
             git zip unzip \
             openjdk-17-jdk \
             autoconf automake libtool libtool-bin \
+            libltdl-dev \
             pkg-config m4 \
             zlib1g-dev libncurses5-dev \
             libncursesw5-dev libtinfo6 \
@@ -40,7 +41,7 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           pip install buildozer==1.5.0 cython==0.29.34
 
-      - name: Preparar herramientas de compilación
+      - name: Verificar herramientas
         run: |
           libtoolize --version
           autoreconf --version
