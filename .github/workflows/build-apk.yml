@@ -11,23 +11,24 @@ jobs:
   build:
     name: Compilar APK Android
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     steps:
       - name: Descargar proyecto
         uses: actions/checkout@v4
 
-      - name: Instalar Java
+      - name: Instalar dependencias del sistema
         run: |
           sudo apt-get update
           sudo apt-get install -y \
             git zip unzip \
             openjdk-17-jdk \
-            autoconf libtool pkg-config \
+            autoconf automake libtool libtool-bin \
+            pkg-config m4 \
             zlib1g-dev libncurses5-dev \
             libncursesw5-dev libtinfo6 \
             cmake libffi-dev libssl-dev \
-            automake autopoint gettext
+            autopoint gettext
 
       - name: Configurar Python
         uses: actions/setup-python@v5
@@ -38,6 +39,12 @@ jobs:
         run: |
           python -m pip install --upgrade pip setuptools wheel
           pip install buildozer==1.5.0 cython==0.29.34
+
+      - name: Preparar herramientas de compilación
+        run: |
+          libtoolize --version
+          autoreconf --version
+          aclocal --version
 
       - name: Compilar APK
         run: buildozer android debug
