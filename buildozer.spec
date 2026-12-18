@@ -109,10 +109,13 @@ android.permissions = CAMERA,READ_EXTERNAL_STORAGE,WRITE_EXTERNAL_STORAGE,READ_M
 #android.features = android.hardware.usb.host
 
 # (int) Target Android API, should be as high as possible.
-android.api = 33
+android.api = 36
 
 # (int) Minimum API your APK / AAB will support.
 android.minapi = 24
+
+# (str) Android NDK version validated with python-for-android develop.
+android.ndk = 29
 
 # (int) Android SDK version to use
 #android.sdk = 20
@@ -335,10 +338,10 @@ android.allow_backup = True
 #p4a.fork = kivy
 
 # (str) python-for-android branch to use, defaults to master
-#p4a.branch = master
-
-# (str) python-for-android specific commit to use, defaults to HEAD, must be within p4a.branch
-#p4a.commit = HEAD
+# python-for-android master currently has a pip installation bug with multiple architectures.
+# Use the develop commit containing the merged fix for the dependency-install stage.
+p4a.branch = develop
+p4a.commit = 9562d1b4f306d0af1e76991c711114010dea4152
 
 # (str) python-for-android git clone directory
 #p4a.source_dir =
@@ -494,4 +497,4 @@ warn_on_root = 1
 #
 #        buildozer --profile demo android debug
 #
-#   Environment variable overrides have priority over profile overrides.
+#   Environment variable overrides have priority over profile overrides
