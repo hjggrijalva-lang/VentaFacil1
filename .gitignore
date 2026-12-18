@@ -2,3 +2,6 @@
 bin/
 __pycache__/
 *.pyc
+
+ventafacil.db
+crash_ventafacil.log
