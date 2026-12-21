@@ -19,9 +19,12 @@ _crash_file = open(LOG_CRASH_PATH, "w", encoding="utf-8")
 faulthandler.enable(file=_crash_file, all_threads=True)
 
 from kivy.core.text import LabelBase
+from kivy.core.window import Window
 from kivy.base import ExceptionHandler, ExceptionManager
 from kivy.clock import Clock
+from kivy.metrics import dp
 from kivymd.app import MDApp
+from kivymd.uix.boxlayout import MDBoxLayout
 from kivymd.uix.dialog import MDDialog
 from kivymd.uix.button import MDFillRoundFlatButton
 from kivy.uix.screenmanager import Screen, ScreenManager, NoTransition
@@ -159,6 +162,7 @@ class VentaFacilApp(MDApp):
         self._error_dialog = None
         self.usuario_actual = None
         self.tema_actual = "claro"
+        self.root_container = None
 
     def inicializar_tema(self):
         self.tema_actual = database.get_tema("claro")
@@ -172,6 +176,9 @@ class VentaFacilApp(MDApp):
         self.tema_actual = database.set_tema(nuevo)
         paleta = get_paleta(self.tema_actual)
         self.theme_cls.theme_style = paleta["theme_style"]
+
+        if self.root_container:
+            self.root_container.md_bg_color = paleta["bg_canvas"]
 
         if hasattr(self, "sm") and self.sm and self.sm.current_screen:
             actual = self.sm.current_screen
@@ -262,6 +269,18 @@ class VentaFacilApp(MDApp):
         self.sm = SafeScreenManager(
             vistas, initial_screen="welcome", transition=NoTransition()
         )
+
+        if platform == "android":
+            Window.softinput_mode = "below_target"
+            paleta = get_paleta(self.tema_actual)
+            self.root_container = MDBoxLayout(
+                orientation="vertical",
+                padding=[0, dp(34), 0, dp(16)],
+                md_bg_color=paleta["bg_canvas"],
+            )
+            self.root_container.add_widget(self.sm)
+            return self.root_container
+
         return self.sm
 
 

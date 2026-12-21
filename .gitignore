@@ -8,3 +8,11 @@ crash_ventafacil.log
 
 ventafacil.db
 crash_ventafacil.log
+
+.buildozer/
+bin/
+*.apk
+__pycache__/
+*.log
+*.db-shm
+*.db-wal

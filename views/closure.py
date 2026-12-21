@@ -1194,7 +1194,7 @@ class ClosureScreen(Screen):
         p = get_paleta()
         base = self._float_seguro(self.txt_base.text)
         efec_contado = self._float_seguro(self.txt_efectivo.text)
-        transf_contada = self._float_seguro(self.txt_transferencia.text)
+        transf_contado = self._float_seguro(self.txt_transferencia.text)
 
         self.efectivo_esperado = round(base + self.ventas_efec - self.gastos_efec, 2)
         self.transf_esperada = round(self.ventas_transf - self.gastos_transf, 2)
@@ -1233,7 +1233,7 @@ class ClosureScreen(Screen):
             self.lbl_dif_efec.text_color = p["coral_alert"]
             self.res_efec_box.md_bg_color = p["coral_soft"]
 
-        dif_transf = round(transf_contada - self.transf_esperada, 2)
+        dif_transf = round(transf_contado - self.transf_esperada, 2)
         self.lbl_transf_esperada.text = (
             f"Transferencias esperadas: ${self.transf_esperada:.2f}"
         )
@@ -1250,7 +1250,7 @@ class ClosureScreen(Screen):
             self.lbl_dif_transf.text_color = p["coral_alert"]
             self.res_transf_box.md_bg_color = p["coral_soft"]
 
-        total_contado = round(efec_contado + transf_contada, 2)
+        total_contado = round(efec_contado + transf_contado, 2)
         total_esperado = round(self.efectivo_esperado + self.transf_esperada, 2)
         dif_total = round(total_contado - total_esperado, 2)
 
@@ -1381,7 +1381,7 @@ class ClosureScreen(Screen):
 
         dif_efec = round(efec_contado - self.efectivo_esperado, 2)
         dif_transf = round(transf_contado - self.transf_esperada, 2)
-        total_contado = round(efec_contado + transf_contada, 2)
+        total_contado = round(efec_contado + transf_contado, 2)
         total_esperado = round(self.efectivo_esperado + self.transf_esperada, 2)
         dif_total = round(total_contado - total_esperado, 2)
 

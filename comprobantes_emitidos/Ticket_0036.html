@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ticket #0036</title>
+<style>
+    body { font-family: sans-serif; background: #f0f2f5; padding: 16px; display: flex; flex-direction: column; align-items: center; }
+    .ticket { background: #fff; width: 100%; max-width: 340px; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    .center { text-align: center; }
+    h2 { margin: 0 0 4px 0; color: #1f8b40; }
+    .divider { border-top: 1px dashed #cbd5e0; margin: 12px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    td { padding: 6px 0; border-bottom: 1px dotted #edf2f7; }
+    .total { display: flex; justify-content: space-between; font-size: 18px; font-weight: bold; color: #1f8b40; }
+    .row { display: flex; justify-content: space-between; font-size: 13px; margin: 4px 0; }
+    .btn { margin-top: 16px; background: #1f8b40; color: #fff; border: none; padding: 12px 20px; border-radius: 24px; font-weight: bold; }
+    @media print { .btn { display: none; } body { background: #fff; padding: 0; } .ticket { box-shadow: none; } }
+</style>
+</head>
+<body>
+    <div class="ticket">
+        <div class="center">
+            <h2>Abarrotes Henry</h2>
+            <small>Ticket #0036 • 21/12/2026 09:32:38 AM<br>Atendió: Javier</small>
+        </div>
+        <div class="divider"></div>
+        <table><tbody>
+            <tr>
+                <td><strong>2</strong></td>
+                <td>Arroz<br><small>$0.70 c/u</small></td>
+                <td style="text-align:right;">$1.40</td>
+            </tr>
+            
+            <tr>
+                <td><strong>1</strong></td>
+                <td>Gatorade<br><small>$1.00 c/u</small></td>
+                <td style="text-align:right;">$1.00</td>
+            </tr>
+            
+            <tr>
+                <td><strong>1</strong></td>
+                <td>Helado Cono<br><small>$2.50 c/u</small></td>
+                <td style="text-align:right;">$2.50</td>
+            </tr>
+            </tbody></table>
+        <div class="divider"></div>
+        <div class="total"><span>TOTAL:</span><span>$4.90</span></div>
+        
+            <div class="row"><span>Método:</span><strong>Efectivo</strong></div>
+            <div class="row"><span>Recibido:</span><strong>$10.00</strong></div>
+            <div class="row"><span>Cambio:</span><strong>$5.10</strong></div>
+            
+        <div class="divider"></div>
+        <div class="center"><small>¡Gracias por su compra!</small></div>
+    </div>
+    <button class="btn" onclick="window.print()">Imprimir / Guardar PDF</button>
+</body>
+</html>

@@ -1430,20 +1430,42 @@ class InventoryScreen(Screen):
             if es_edicion:
                 if hasattr(database, "update_producto"):
                     database.update_producto(
-                        prod["id"], nombre, p_venta, stock_val, cat_val, img_val, p_costo
+                        prod["id"],
+                        nombre=nombre,
+                        precio_venta=p_venta,
+                        stock=stock_val,
+                        categoria=cat_val,
+                        precio_compra=p_costo,
+                        imagen=img_val,
                     )
                 elif hasattr(database, "actualizar_producto"):
                     database.actualizar_producto(
-                        prod["id"], nombre, p_venta, stock_val, cat_val, img_val, p_costo
+                        prod["id"],
+                        nombre=nombre,
+                        precio_venta=p_venta,
+                        stock=stock_val,
+                        categoria=cat_val,
+                        precio_compra=p_costo,
+                        imagen=img_val,
                     )
             else:
                 if hasattr(database, "insert_producto"):
                     database.insert_producto(
-                        nombre, p_venta, stock_val, cat_val, img_val, p_costo
+                        nombre=nombre,
+                        precio_venta=p_venta,
+                        stock=stock_val,
+                        categoria=cat_val,
+                        precio_compra=p_costo,
+                        imagen=img_val,
                     )
                 elif hasattr(database, "agregar_producto"):
                     database.agregar_producto(
-                        nombre, p_venta, stock_val, cat_val, img_val, p_costo
+                        nombre=nombre,
+                        precio_venta=p_venta,
+                        stock=stock_val,
+                        categoria=cat_val,
+                        precio_compra=p_costo,
+                        imagen=img_val,
                     )
 
             self.dialog.dismiss()

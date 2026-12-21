@@ -59,11 +59,12 @@ def seleccionar_imagen_dispositivo(callback_ruta, fallback_kivy_fn=None):
     """Abre la galería nativa en Android o el selector de archivos en PC."""
     if es_android():
         try:
-            from jnius import autoclass
+            from jnius import autoclass, cast
             from android import activity
 
             PythonActivity = autoclass("org.kivy.android.PythonActivity")
             Intent = autoclass("android.content.Intent")
+            String = autoclass("java.lang.String")
             request_code = 9411
 
             def _on_result(req_code, result_code, intent):
@@ -89,7 +90,8 @@ def seleccionar_imagen_dispositivo(callback_ruta, fallback_kivy_fn=None):
             activity.bind(on_activity_result=_on_result)
             intent = Intent(Intent.ACTION_GET_CONTENT)
             intent.setType("image/*")
-            chooser = Intent.createChooser(intent, "Seleccionar imagen")
+            titulo_chooser = cast("java/lang/CharSequence", String("Seleccionar imagen"))
+            chooser = Intent.createChooser(intent, titulo_chooser)
             PythonActivity.mActivity.startActivityForResult(chooser, request_code)
             return
         except Exception as e:
@@ -304,10 +306,11 @@ def compartir_o_abrir_archivo(ruta_archivo, titulo="Comprobante VentaFácil"):
 
     if es_android():
         try:
-            from jnius import autoclass
+            from jnius import autoclass, cast
 
             PythonActivity = autoclass("org.kivy.android.PythonActivity")
             Intent = autoclass("android.content.Intent")
+            String = autoclass("java.lang.String")
             Uri = autoclass("android.net.Uri")
             File = autoclass("java.io.File")
             StrictMode = autoclass("android.os.StrictMode")
@@ -318,10 +321,12 @@ def compartir_o_abrir_archivo(ruta_archivo, titulo="Comprobante VentaFácil"):
             intent = Intent(Intent.ACTION_SEND)
             intent.setType("text/html")
             uri = Uri.fromFile(File(ruta_archivo))
-            intent.putExtra(Intent.EXTRA_STREAM, uri)
-            intent.putExtra(Intent.EXTRA_SUBJECT, titulo)
+            intent.putExtra(Intent.EXTRA_STREAM, cast("android/os/Parcelable", uri))
+            intent.putExtra(Intent.EXTRA_SUBJECT, String(titulo))
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
-            chooser = Intent.createChooser(intent, titulo)
+            titulo_chooser = cast("java/lang/CharSequence", String(titulo))
+            chooser = Intent.createChooser(intent, titulo_chooser)
             PythonActivity.mActivity.startActivity(chooser)
             return
         except Exception as e:

@@ -27,10 +27,16 @@ source.exclude_dirs = tests, bin, venv, .venv, .buildozer, __pycache__
 version = 0.1
 
 # (list) Application requirements
-requirements = python3,kivy,kivymd==1.2.0,pillow
+requirements = python3,kivy,kivymd==1.0.2,pillow,openpyxl,et_xmlfile
 
 # (list) Supported orientations
 orientation = portrait
+
+# (str) Icon of the application
+icon.filename = %(source.dir)s/assets/logo.png
+
+# (str) Presplash of the application
+presplash.filename = %(source.dir)s/assets/logo.png
 
 #
 # OSX Specific

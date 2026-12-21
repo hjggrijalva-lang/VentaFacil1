@@ -1007,6 +1007,78 @@ class ReportsScreen(Screen):
         )
         self.dialog.open()
 
+    def _mostrar_aviso_exportacion(self, titulo, mensaje, ruta_archivo=None):
+        p = get_paleta()
+        botones = []
+        if ruta_archivo and os.path.exists(ruta_archivo):
+            botones.append(
+                MDFillRoundFlatButton(
+                    text="ABRIR / VER",
+                    md_bg_color=(0.020, 0.520, 0.800, 1),
+                    on_release=lambda x: (
+                        self.dialog.dismiss(),
+                        self._abrir_o_compartir_excel(ruta_archivo),
+                    ),
+                )
+            )
+        botones.append(
+            MDFillRoundFlatButton(
+                text="LISTO",
+                md_bg_color=p["emerald_brand"],
+                on_release=lambda x: self.dialog.dismiss(),
+            )
+        )
+        self.dialog = MDDialog(
+            title=titulo,
+            text=mensaje,
+            size_hint_x=0.92,
+            buttons=botones,
+        )
+        self.dialog.open()
+
+    def _abrir_o_compartir_excel(self, ruta_archivo):
+        try:
+            from kivy.utils import platform
+
+            if platform == "android":
+                from jnius import autoclass, cast
+
+                PythonActivity = autoclass("org.kivy.android.PythonActivity")
+                Intent = autoclass("android.content.Intent")
+                Uri = autoclass("android.net.Uri")
+                File = autoclass("java.io.File")
+
+                # Permite compartir la ruta del archivo con apps externas (Excel / Sheets)
+                StrictMode = autoclass("android.os.StrictMode")
+                VmPolicyBuilder = autoclass("android.os.StrictMode$VmPolicy$Builder")
+                StrictMode.setVmPolicy(VmPolicyBuilder().build())
+
+                activity = PythonActivity.mActivity
+                archivo = File(ruta_archivo)
+                uri = Uri.fromFile(archivo)
+
+                intent = Intent(Intent.ACTION_VIEW)
+                intent.setDataAndType(
+                    cast("android.net.Uri", uri),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+                String = autoclass("java.lang.String")
+                titulo_chooser = cast("java.lang.CharSequence", String("Abrir reporte Excel con..."))
+                chooser = Intent.createChooser(intent, titulo_chooser)
+                activity.startActivity(chooser)
+            else:
+                import webbrowser
+
+                webbrowser.open(ruta_archivo)
+        except Exception as e:
+            self._mostrar_aviso_exportacion(
+                "No se pudo abrir",
+                f"El archivo se guardó en:\n{ruta_archivo}\n\nInstala Excel o Hojas de Cálculo para abrirlo.\nDetalle: {e}",
+            )
+
     # ---------------------------------------------------------
     # EXPORTACIÓN A EXCEL (.XLSX)
     # ---------------------------------------------------------
@@ -1018,7 +1090,9 @@ class ReportsScreen(Screen):
 
         app = App.get_running_app()
         usuario = getattr(app, "usuario_actual", None) if app else None
-        negocio = usuario["negocio"] if usuario and usuario.get("negocio") else "VentaFácil"
+        negocio = (
+            usuario["negocio"] if usuario and usuario.get("negocio") else "VentaFácil"
+        )
         responsable = (
             usuario["nombre"] if usuario and usuario.get("nombre") else "Administrador"
         )
@@ -1031,11 +1105,26 @@ class ReportsScreen(Screen):
         }
         etiq_periodo = nombres_periodo.get(self.periodo_actual, "Diario")
 
-        if mobile_utils and hasattr(mobile_utils, "get_subdir"):
-            reportes_dir = mobile_utils.get_subdir("reportes_excel")
-        else:
-            reportes_dir = os.path.join(os.path.abspath("."), "reportes_excel")
-            os.makedirs(reportes_dir, exist_ok=True)
+        # En Android intentamos guardar en Descargas/VentaFacil para poder abrirlo fácilmente
+        from kivy.utils import platform
+
+        reportes_dir = None
+        if platform == "android":
+            carpeta_publica = os.path.join(
+                "/storage/emulated/0/Download", "VentaFacil"
+            )
+            try:
+                os.makedirs(carpeta_publica, exist_ok=True)
+                reportes_dir = carpeta_publica
+            except Exception:
+                reportes_dir = None
+
+        if not reportes_dir:
+            if mobile_utils and hasattr(mobile_utils, "get_subdir"):
+                reportes_dir = mobile_utils.get_subdir("reportes_excel")
+            else:
+                reportes_dir = os.path.join(os.path.abspath("."), "reportes_excel")
+                os.makedirs(reportes_dir, exist_ok=True)
 
         nombre_archivo = (
             f"Reporte_{etiq_periodo}_{ahora.strftime('%Y%m%d_%H%M%S')}.xlsx"
@@ -1120,7 +1209,10 @@ class ReportsScreen(Screen):
                 c.font = font_header
                 c.border = borde
 
-            for fila in datos.get("filas_productos", []):
+            filas_prods = datos.get("filas_productos", [])
+            if not isinstance(filas_prods, list):
+                filas_prods = []
+            for fila in filas_prods:
                 cant = int(fila.get("cantidad", 1) or 1)
                 p_u = float(fila.get("precio_unitario", 0.0) or 0.0)
                 ws2.append(
@@ -1146,9 +1238,22 @@ class ReportsScreen(Screen):
                 c.font = font_header
                 c.border = borde
 
-            for g in datos.get("gastos", []):
+            lista_gastos = (
+                datos.get("lista_gastos")
+                or datos.get("gastos_lista")
+                or (
+                    datos.get("gastos")
+                    if isinstance(datos.get("gastos"), list)
+                    else []
+                )
+            )
+            for g in lista_gastos:
                 f_g = g.get("fecha", "")
-                f_txt = f_g.strftime("%d/%m/%Y %H:%M") if hasattr(f_g, "strftime") else str(f_g)
+                f_txt = (
+                    f_g.strftime("%d/%m/%Y %H:%M")
+                    if hasattr(f_g, "strftime")
+                    else str(f_g)
+                )
                 ws3.append(
                     [
                         f_txt,
@@ -1207,6 +1312,7 @@ class ReportsScreen(Screen):
             self._mostrar_aviso_exportacion(
                 "Reporte Exportado",
                 f"Archivo guardado en:\n{ruta_completa}",
+                ruta_archivo=ruta_completa,
             )
         except Exception as e:
             self._mostrar_aviso_exportacion(

@@ -52,12 +52,19 @@ class DashboardScreen(Screen):
         p = get_paleta()
         es_oscuro = p["modo"] == "oscuro"
 
+        self.main_scroll = MDScrollView(
+            do_scroll_x=False,
+            do_scroll_y=True,
+            scroll_timeout=60,
+        )
         self.root_box = MDBoxLayout(
             orientation="vertical",
+            size_hint_y=None,
             md_bg_color=p["bg_canvas"],
-            padding=[dp(16), dp(12), dp(16), dp(12)],
+            padding=[dp(16), dp(12), dp(16), dp(20)],
             spacing=dp(12),
         )
+        self.root_box.bind(minimum_height=self.root_box.setter("height"))
 
         # ======================================================================
         # 1. CABECERA LIMPIA Y ADAPTABLE (2 FILAS EN MÓVIL, 1 EN PC)
@@ -582,24 +589,19 @@ class DashboardScreen(Screen):
         self.ventas_header.add_widget(self.ventas_header_row)
         self.root_box.add_widget(self.ventas_header)
 
-        ventas_scroll = MDScrollView(
-            do_scroll_x=False,
-            do_scroll_y=True,
-            scroll_timeout=60,
-        )
         self.ultimas_ventas_list = MDBoxLayout(
             orientation="vertical",
             spacing=dp(8),
             size_hint_y=None,
-            padding=[0, dp(2), 0, dp(8)],
+            padding=[0, dp(2), 0, dp(16)],
         )
         self.ultimas_ventas_list.bind(
             minimum_height=self.ultimas_ventas_list.setter("height")
         )
-        ventas_scroll.add_widget(self.ultimas_ventas_list)
-        self.root_box.add_widget(ventas_scroll)
+        self.root_box.add_widget(self.ultimas_ventas_list)
 
-        self.add_widget(self.root_box)
+        self.main_scroll.add_widget(self.root_box)
+        self.add_widget(self.main_scroll)
         Window.bind(width=self._adaptar_layout)
         self._adaptar_layout()
 
